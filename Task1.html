@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TUTRON Calculator</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: rgba(255, 255, 255, 0.08);
+      --surface-strong: rgba(255, 255, 255, 0.14);
+      --text: #e7edf8;
+      --muted: #9cb3d1;
+      --accent: #7ac7ff;
+      --accent-strong: #4bb0ff;
+      --danger: #ff6b6b;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+    }
+
+    [data-theme="light"] {
+      --bg: #eef2f8;
+      --surface: rgba(255, 255, 255, 0.75);
+      --surface-strong: rgba(255, 255, 255, 0.95);
+      --text: #1f2937;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-strong: #1d4ed8;
+      --danger: #dc2626;
+      --shadow: 0 20px 60px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      background: radial-gradient(circle at top left, rgba(122, 199, 255, 0.18), transparent 30%),
+        radial-gradient(circle at bottom right, rgba(255, 255, 255, 0.12), transparent 20%),
+        var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      transition: background 0.3s ease, color 0.3s ease;
+    }
+
+    .calculator-shell {
+      width: min(1080px, 100%);
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .hero-card,
+    .history-card {
+      background: var(--surface);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(24px);
+      box-shadow: var(--shadow);
+      border-radius: 32px;
+      overflow: hidden;
+      transition: background 0.3s ease, border-color 0.3s ease;
+    }
+
+    .hero-card {
+      padding: 32px;
+      display: grid;
+      gap: 24px;
+    }
+
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .brand {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .brand h1 {
+      font-size: clamp(1.8rem, 2.2vw, 2.5rem);
+      letter-spacing: -0.04em;
+    }
+
+    .brand p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .toggle-theme {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 18px;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+      transition: background 0.2s ease;
+    }
+
+    .toggle-theme:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .display-panel {
+      background: var(--surface-strong);
+      border-radius: 28px;
+      padding: 24px;
+      display: grid;
+      gap: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+    }
+
+    .display-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .display-top small {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .window {
+      background: rgba(0, 0, 0, 0.14);
+      border-radius: 24px;
+      padding: 20px;
+      color: var(--text);
+      min-height: 120px;
+      display: grid;
+      gap: 14px;
+      position: relative;
+    }
+
+    [data-theme="light"] .window {
+      background: rgba(255, 255, 255, 0.8);
+      color: var(--text);
+    }
+
+    .screen-expression {
+      color: var(--muted);
+      font-size: 1rem;
+      word-break: break-all;
+      min-height: 22px;
+    }
+
+    .screen-output {
+      font-size: clamp(2rem, 4vw, 3.5rem);
+      font-weight: 700;
+      line-height: 1.1;
+      word-break: break-all;
+    }
+
+    .button-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(72px, 1fr));
+      gap: 14px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 20px;
+      padding: 18px 16px;
+      background: rgba(255, 255, 255, 0.12);
+      color: var(--text);
+      font-size: 1rem;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, color 0.2s ease;
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+    }
+
+    .btn:hover,
+    .btn:focus-visible {
+      transform: translateY(-1px);
+      background: rgba(255, 255, 255, 0.17);
+    }
+
+    .btn.operator {
+      background: rgba(122, 199, 255, 0.18);
+      color: var(--accent-strong);
+    }
+
+    .btn.operator:hover,
+    .btn.operator:focus-visible {
+      background: rgba(122, 199, 255, 0.28);
+    }
+
+    .btn.control {
+      background: rgba(255, 107, 107, 0.18);
+      color: var(--danger);
+    }
+
+    .btn.action {
+      background: var(--accent);
+      color: #0b1220;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .btn.wide {
+      grid-column: span 2;
+    }
+
+    .history-card {
+      display: flex;
+      flex-direction: column;
+      padding: 24px;
+      gap: 20px;
+    }
+
+    .history-card h2 {
+      font-size: 1.25rem;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 16px;
+      max-height: 520px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .history-item {
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 18px;
+      padding: 14px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      display: grid;
+      gap: 8px;
+    }
+
+    .history-item span {
+      color: var(--muted);
+      font-size: 0.9rem;
+      word-break: break-word;
+    }
+
+    .history-item strong {
+      color: var(--text);
+      font-size: 1rem;
+      word-break: break-word;
+    }
+
+    .history-help {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.4;
+    }
+
+    .status-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      padding-top: 8px;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .status-bar div {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    @media (max-width: 920px) {
+      .calculator-shell {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 16px;
+      }
+
+      .hero-card,
+      .history-card {
+        border-radius: 24px;
+      }
+
+      .button-grid {
+        grid-template-columns: repeat(4, minmax(60px, 1fr));
+        gap: 12px;
+      }
+
+      .btn {
+        padding: 16px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="calculator-shell" aria-label="TUTRON scientific calculator">
+    <section class="hero-card">
+      <div class="header-row">
+        <div class="brand">
+          <h1>TUTRON Calculator</h1>
+          <p>Scientific calculator with memory, history, mode toggle, keyboard shortcuts and polished glass UI.</p>
+        </div>
+        <button id="theme-toggle" class="toggle-theme" type="button" aria-label="Toggle dark and light mode">
+          Light Mode
+        </button>
+      </div>
+
+      <div class="display-panel">
+        <div class="display-top">
+          <small>Expression</small>
+          <small id="memory-indicator">Memory stored: 0</small>
+        </div>
+        <div class="window" aria-live="polite">
+          <div id="expression" class="screen-expression">0</div>
+          <div id="result" class="screen-output">0</div>
+        </div>
+      </div>
+
+      <div class="button-grid" aria-label="Calculator keypad">
+        <button class="btn control" data-action="clear" type="button">C</button>
+        <button class="btn control" data-action="copy" type="button">COPY</button>
+        <button class="btn operator" data-value="%" type="button">%</button>
+        <button class="btn operator" data-value="/" type="button">÷</button>
+
+        <button class="btn operator" data-value="sin(" type="button">sin</button>
+        <button class="btn operator" data-value="cos(" type="button">cos</button>
+        <button class="btn operator" data-value="tan(" type="button">tan</button>
+        <button class="btn operator" data-value="*" type="button">×</button>
+
+        <button class="btn operator" data-value="log(" type="button">log</button>
+        <button class="btn operator" data-value="ln(" type="button">ln</button>
+        <button class="btn operator" data-value="sqrt(" type="button">√</button>
+        <button class="btn operator" data-value="^" type="button">xʸ</button>
+
+        <button class="btn" data-value="7" type="button">7</button>
+        <button class="btn" data-value="8" type="button">8</button>
+        <button class="btn" data-value="9" type="button">9</button>
+        <button class="btn operator" data-value="-" type="button">−</button>
+
+        <button class="btn" data-value="4" type="button">4</button>
+        <button class="btn" data-value="5" type="button">5</button>
+        <button class="btn" data-value="6" type="button">6</button>
+        <button class="btn operator" data-value="+" type="button">+</button>
+
+        <button class="btn" data-value="1" type="button">1</button>
+        <button class="btn" data-value="2" type="button">2</button>
+        <button class="btn" data-value="3" type="button">3</button>
+        <button class="btn action wide" data-action="equals" type="button">=</button>
+
+        <button class="btn" data-value="0" type="button">0</button>
+        <button class="btn" data-value="." type="button">.</button>
+        <button class="btn" data-value="(" type="button">(</button>
+        <button class="btn" data-value=")" type="button">)</button>
+      </div>
+
+      <div class="button-grid" style="grid-template-columns: repeat(4, minmax(80px, 1fr)); margin-top: 10px;">
+        <button class="btn operator" data-action="memory-add" type="button">M+</button>
+        <button class="btn operator" data-action="memory-subtract" type="button">M-</button>
+        <button class="btn operator" data-action="memory-recall" type="button">MR</button>
+        <button class="btn operator" data-action="memory-clear" type="button">MC</button>
+      </div>
+    </section>
+
+    <aside class="history-card">
+      <div>
+        <h2>Calculation History</h2>
+        <p class="history-help">Recent calculations are stored here. Click an entry to reuse the result.</p>
+      </div>
+      <div id="history" class="history-list" aria-live="polite"></div>
+      <div class="status-bar">
+        <div><strong>Shortcuts:</strong> 0-9, +, -, *, /, Enter, Backspace</div>
+        <div><strong>Memory:</strong> M+, M-, MR, MC</div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    // Grab references to UI elements.
+    const themeToggle = document.getElementById('theme-toggle');
+    const expressionEl = document.getElementById('expression');
+    const resultEl = document.getElementById('result');
+    const memoryIndicator = document.getElementById('memory-indicator');
+    const historyEl = document.getElementById('history');
+    const buttons = document.querySelectorAll('.btn');
+
+    // App state variables.
+    let expression = '';
+    let memoryValue = 0;
+    const history = [];
+    let isLightMode = false;
+
+    // Initialize the calculator display.
+    function initializeCalculator() {
+      updateDisplay();
+      updateMemoryIndicator();
+      updateThemeText();
+    }
+
+    // Map special operators and functions to evaluation-safe values.
+    const functionMap = {
+      '^': '**',
+      'sqrt(': 'Math.sqrt(',
+      'sin(': 'Math.sin(',
+      'cos(': 'Math.cos(',
+      'tan(': 'Math.tan(',
+      'log(': 'Math.log10(',
+      'ln(': 'Math.log(',
+      '%': '/100',
+    };
+
+    // Replace the user expression with valid JavaScript expression.
+    function transformExpression(value) {
+      return value
+        .replace(/\b0+(\d+)/g, '$1')
+        .replace(/\^/g, functionMap['^'])
+        .replace(/sqrt\(/g, functionMap['sqrt('])
+        .replace(/sin\(/g, functionMap['sin('])
+        .replace(/cos\(/g, functionMap['cos('])
+        .replace(/tan\(/g, functionMap['tan('])
+        .replace(/log\(/g, functionMap['log('])
+        .replace(/ln\(/g, functionMap['ln('])
+        .replace(/%/g, functionMap['%']);
+    }
+
+    // Safely evaluate the expression and return a normalized result.
+    function evaluateExpression(expr) {
+      try {
+        const sanitized = transformExpression(expr);
+
+        // Prevent direct access to unsafe global values by removing letters outside function names.
+        if (/[^0-9.+\-*/()\sMathsqrtincostanlog%\^]/i.test(expr)) {
+          throw new Error('Invalid characters detected');
+        }
+
+        const value = Function('return ' + sanitized)();
+
+        if (typeof value !== 'number' || !isFinite(value)) {
+          throw new Error('Invalid calculation');
+        }
+
+        return Number.isInteger(value) ? value : Number(value.toFixed(10));
+      } catch (error) {
+        return error.message;
+      }
+    }
+
+    // Update display with current expression and result.
+    function updateDisplay() {
+      expressionEl.textContent = expression || '0';
+      const evaluation = evaluateExpression(expression || '0');
+      resultEl.textContent = typeof evaluation === 'number' ? evaluation : evaluation;
+    }
+
+    function updateMemoryIndicator() {
+      memoryIndicator.textContent = `Memory stored: ${memoryValue}`;
+    }
+
+    function updateThemeText() {
+      themeToggle.textContent = isLightMode ? 'Dark Mode' : 'Light Mode';
+    }
+
+    // Add a new history entry.
+    function addHistory(entryExpression, entryResult) {
+      if (!entryExpression) return;
+      history.unshift({ expression: entryExpression, result: entryResult });
+      if (history.length > 12) history.pop();
+      renderHistory();
+    }
+
+    // Render history items in the sidebar.
+    function renderHistory() {
+      historyEl.innerHTML = history
+        .map(
+          (item, index) => `
+            <article class="history-item" data-index="${index}" tabindex="0" role="button" aria-label="Reuse ${item.result}">
+              <span>${item.expression}</span>
+              <strong>${item.result}</strong>
+            </article>
+          `
+        )
+        .join('');
+    }
+
+    // Handle keypad button clicks.
+    function handleButtonClick(event) {
+      const button = event.target.closest('.btn');
+      if (!button) return;
+
+      const value = button.dataset.value;
+      const action = button.dataset.action;
+
+      if (action) {
+        handleAction(action);
+      } else if (value) {
+        appendValue(value);
+      }
+    }
+
+    // Append a button value to the expression.
+    function appendValue(value) {
+      if (expression === '0') expression = '';
+      expression += value;
+      updateDisplay();
+    }
+
+    // Execute actions like clear, equals and memory control.
+    function handleAction(action) {
+      switch (action) {
+        case 'clear':
+          expression = '';
+          updateDisplay();
+          break;
+        case 'copy':
+          copyResult();
+          break;
+        case 'equals':
+          computeResult();
+          break;
+        case 'memory-add':
+          addMemory();
+          break;
+        case 'memory-subtract':
+          subtractMemory();
+          break;
+        case 'memory-recall':
+          recallMemory();
+          break;
+        case 'memory-clear':
+          clearMemory();
+          break;
+      }
+    }
+
+    // Perform result copy to clipboard with error fallback.
+    function copyResult() {
+      const text = resultEl.textContent;
+      if (!text || text === 'Invalid calculation') return;
+      navigator.clipboard
+        .writeText(text)
+        .then(() => {
+          themeToggle.textContent = isLightMode ? 'Copied!' : 'Copied!';
+          setTimeout(updateThemeText, 1000);
+        })
+        .catch(() => {
+          alert('Unable to copy to clipboard.');
+        });
+    }
+
+    // Calculate and update expression with result.
+    function computeResult() {
+      const evaluation = evaluateExpression(expression || '0');
+      if (typeof evaluation === 'number') {
+        addHistory(expression || '0', evaluation);
+        expression = String(evaluation);
+      } else {
+        expression = '0';
+      }
+      updateDisplay();
+    }
+
+    // Add the current result to memory.
+    function addMemory() {
+      const evaluation = evaluateExpression(expression || '0');
+      if (typeof evaluation !== 'number') return;
+      memoryValue += evaluation;
+      updateMemoryIndicator();
+    }
+
+    // Subtract the current value from memory.
+    function subtractMemory() {
+      const evaluation = evaluateExpression(expression || '0');
+      if (typeof evaluation !== 'number') return;
+      memoryValue -= evaluation;
+      updateMemoryIndicator();
+    }
+
+    // Recall memory value into the expression.
+    function recallMemory() {
+      expression = String(memoryValue);
+      updateDisplay();
+    }
+
+    // Clear stored memory.
+    function clearMemory() {
+      memoryValue = 0;
+      updateMemoryIndicator();
+    }
+
+    // Toggle dark/light theme.
+    function toggleTheme() {
+      isLightMode = !isLightMode;
+      document.documentElement.setAttribute('data-theme', isLightMode ? 'light' : 'dark');
+      updateThemeText();
+    }
+
+    // Keyboard support for numbers, operators and advanced controls.
+    function handleKeyPress(event) {
+      const key = event.key;
+      const acceptedKeys = '0123456789+-*/().';
+
+      if (acceptedKeys.includes(key)) {
+        event.preventDefault();
+        appendValue(key === '*' ? '*' : key);
+        return;
+      }
+
+      if (key === 'Enter') {
+        event.preventDefault();
+        computeResult();
+        return;
+      }
+
+      if (key === 'Backspace') {
+        expression = expression.slice(0, -1);
+        updateDisplay();
+        return;
+      }
+
+      if (key.toLowerCase() === 'c') {
+        expression = '';
+        updateDisplay();
+        return;
+      }
+
+      if (key.toLowerCase() === 'm') {
+        event.preventDefault();
+        recallMemory();
+      }
+    }
+
+    // Reuse history entry when clicked.
+    function handleHistoryClick(event) {
+      const item = event.target.closest('.history-item');
+      if (!item) return;
+      const index = Number(item.dataset.index);
+      const entry = history[index];
+      if (!entry) return;
+      expression = entry.result;
+      updateDisplay();
+    }
+
+    // Add listeners for buttons and keyboard interactions.
+    document.querySelector('.calculator-shell').addEventListener('click', handleButtonClick);
+    historyEl.addEventListener('click', handleHistoryClick);
+    document.addEventListener('keydown', handleKeyPress);
+    themeToggle.addEventListener('click', toggleTheme);
+
+    initializeCalculator();
+  </script>
+</body>
+</html>
